@@ -40,6 +40,13 @@ export type CategoryFieldType = (typeof CATEGORY_FIELD_TYPES)[number];
 export const USER_STATUSES = ["ACTIVE", "DISABLED", "LOCKED"] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+/**
+ * Self sign-up requests: the employee registers, verifies the email, then the
+ * Administrator approves (creating the account) or rejects it.
+ */
+export const ACCOUNT_REQUEST_STATUSES = ["PENDING_VERIFICATION", "PENDING_APPROVAL", "APPROVED", "REJECTED", "EXPIRED"] as const;
+export type AccountRequestStatus = (typeof ACCOUNT_REQUEST_STATUSES)[number];
+
 export const LOAN_STATUSES = ["OPEN", "RETURNED"] as const;
 export type LoanStatus = (typeof LOAN_STATUSES)[number];
 
