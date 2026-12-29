@@ -1,14 +1,9 @@
 import { migrate } from "drizzle-orm/mysql2/migrator";
+import { fileURLToPath } from "node:url";
 
-import { db, pool } from "./client";
+import { db } from "./client";
 
-/** Applies pending SQL migrations from ./drizzle. Run during each deployment. */
-try {
-  await migrate(db, { migrationsFolder: "./drizzle" });
-  console.log("Migrations applied.");
-} catch (err) {
-  console.error("Migration failed:", err);
-  process.exitCode = 1;
-} finally {
-  await pool.end();
-}
+const MIGRATIONS = fileURLToPath(new URL("../../drizzle", import.meta.url));
+
+/** Applies pending SQL migrations from server/drizzle. */
+export const runMigrations = () => migrate(db, { migrationsFolder: MIGRATIONS });
