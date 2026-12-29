@@ -100,6 +100,13 @@ export const SETTINGS: { key: string; value: unknown; description: string }[] = 
     value: ["FILE_ARCHIVED", "FILE_MARKED_MISSING", "TRANSFER_CROSS_AREA", "RESHUFFLE_APPLIED", "ROLE_CHANGED", "LOAN_OVERDUE"],
     description: "Events that notify the FRSD Head (Super Administrator)",
   },
+  { key: "signup.enabled", value: true, description: "Allow employees to request an account from the sign-in page" },
+  {
+    key: "signup.allowed_email_domains",
+    value: [],
+    description: "If not empty, sign-up emails must end with one of these domains (e.g. [\"cagelco2.com\"])",
+  },
+  { key: "signup.verify_hours", value: 48, description: "Hours an email verification link stays valid" },
   { key: "security.session_hours", value: 12, description: "Hours before a session expires" },
   { key: "security.max_failed_logins", value: 5, description: "Failed sign-ins before an account is temporarily locked" },
   { key: "security.lockout_minutes", value: 15, description: "Minutes an account stays locked after too many failed sign-ins" },
