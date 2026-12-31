@@ -111,7 +111,7 @@ function EmployeesList() {
 
 export default function EmployeesScreen() {
   return (
-    <RequirePermission anyOf={["employee.view", "employee.manage"]}>
+    <RequirePermission anyOf={["employee.manage"]}>
       <EmployeesList />
     </RequirePermission>
   );
