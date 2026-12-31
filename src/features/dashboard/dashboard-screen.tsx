@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/text";
 import { useAuth } from "@/features/auth/auth-context";
 import { visibleNav } from "@/features/shell/nav";
 import { useIsWide } from "@/hooks/use-layout";
+import type { LoanPage } from "@/features/loans/types";
 import { api, type Page } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { colors, font, radius, shadow, spacing } from "@/theme/tokens";
@@ -39,7 +40,7 @@ const startOfToday = () => {
 };
 
 /** Modules still to be delivered, shown so users know what is coming. */
-const UPCOMING = ["Borrowing & Returning", "File Transfers", "Reshuffling", "Reports"];
+const UPCOMING = ["File Transfers", "Reshuffling", "Reports"];
 
 export default function DashboardScreen() {
   const { user, can } = useAuth();
@@ -66,6 +67,12 @@ export default function DashboardScreen() {
     queryFn: () => api.get<Page<unknown>>("/files", { status: "MISSING", pageSize: 1 }),
     enabled: can("file.view"),
   });
+  const lending = can("loan.release", "loan.receive", "loan.view_borrower");
+  const loans = useQuery({
+    queryKey: ["loans", "list", { state: "out", pageSize: 1 }],
+    queryFn: () => api.get<LoanPage>("/loans", { state: "out", pageSize: 1 }),
+    enabled: lending,
+  });
   const unread = useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: () => api.get<{ unreadCount: number }>("/notifications", { unread: "true", pageSize: 1 }),
@@ -82,6 +89,8 @@ export default function DashboardScreen() {
       <View style={styles.stats}>
         {can("file.view") && <StatCard label="Binders on file" value={binders.data?.total} icon="binder" hint="Registered, not archived" loading={binders.isPending} />}
         {can("file.view") && <StatCard label="Missing binders" value={missing.data?.total} icon="alert" hint="Not where the system says" loading={missing.isPending} />}
+        {lending && <StatCard label="Binders out" value={loans.data?.counts.out} icon="lend" hint="Lent and not yet returned" loading={loans.isPending} />}
+        {lending && <StatCard label="Overdue" value={loans.data?.counts.overdue} icon="clock" hint="Past their due date" loading={loans.isPending} />}
         {can("user.manage") && <StatCard label="User accounts" value={users.data?.total} icon="users" hint="People who can sign in" loading={users.isPending} />}
         {can("employee.manage") && (
           <StatCard label="Employees" value={employees.data?.total} icon="idCard" hint="Active in the directory" loading={employees.isPending} />
