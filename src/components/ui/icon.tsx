@@ -7,7 +7,8 @@ export type IconName =
   | "dashboard" | "users" | "user" | "idCard" | "shield" | "list" | "bell" | "logout" | "menu"
   | "close" | "search" | "plus" | "chevronLeft" | "chevronRight" | "chevronDown" | "check"
   | "lock" | "eye" | "eyeOff" | "key" | "alert" | "building" | "edit" | "unlock"
-  | "folder" | "archive" | "restore" | "mapPin" | "binder" | "qr" | "printer" | "history";
+  | "folder" | "archive" | "restore" | "mapPin" | "binder" | "qr" | "printer" | "history"
+  | "lend" | "receive" | "clock" | "trash";
 
 export function Icon({ name, size = 20, color = colors.muted }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 1.8, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -94,6 +95,15 @@ export function Icon({ name, size = 20, color = colors.muted }: { name: IconName
       {name === "qr" && <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2M17 17h.01" {...p} />}
       {name === "printer" && <Path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z" {...p} />}
       {name === "history" && <Path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4" {...p} />}
+      {name === "lend" && <Path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M3 12h11M10 8l4 4-4 4" {...p} />}
+      {name === "receive" && <Path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M21 12H10M14 8l-4 4 4 4" {...p} />}
+      {name === "trash" && <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" {...p} />}
+      {name === "clock" && (
+        <>
+          <Circle cx={12} cy={12} r={9} {...p} />
+          <Path d="M12 7v5l3.5 2" {...p} />
+        </>
+      )}
     </Svg>
   );
 }
