@@ -54,7 +54,8 @@ function CheckEmail({ email }: { email: string }) {
       {resend.isSuccess && <Banner tone="success" icon="check" message="If a request is waiting for confirmation, a new link has been sent." />}
       <View style={styles.actions}>
         <Button label="Back to sign in" onPress={toSignIn} size="lg" block />
-        <Button label="Resend the email" variant="ghost" onPress={() => resend.mutate()} loading={resend.isPending} block />
+        <Button label="Resend the email" variant="ghost" onPress={() => resend.mutate()} loading={resend.isPending} block
+          confirm={{ title: "Send the email again?", message: `A new confirmation link goes to ${email}. Earlier links stop working.`, confirmLabel: "Send again" }} />
       </View>
     </View>
   );
@@ -124,7 +125,8 @@ export default function SignUpScreen() {
       footer={
         closed ? null : (
           <>
-            <Button label="Request account" size="lg" onPress={onSubmit} loading={submit.isPending} block />
+            <Button label="Request account" size="lg" onPress={onSubmit} loading={submit.isPending} block
+              confirm={{ title: "Send your account request?", message: `Please check your details first. A confirmation link will be sent to ${form.email || "your email address"}.`, confirmLabel: "Send request" }} />
             <Text style={styles.note}>Your request is recorded. Signing up does not give access until it is approved.</Text>
           </>
         )
