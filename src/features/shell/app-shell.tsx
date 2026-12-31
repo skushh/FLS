@@ -16,6 +16,7 @@ import { api } from "@/lib/api";
 import { Backdrop } from "@/components/ui/backdrop";
 import { colors, font, glassEffect, radius, shadow, spacing } from "@/theme/tokens";
 import { usePendingRequestCount } from "@/features/users/use-pending-requests";
+import { useOverdueCount } from "@/features/loans/types";
 import { isActivePath, visibleNav } from "./nav";
 
 const go = (href: string) => router.navigate(href as Href);
@@ -47,7 +48,8 @@ function NavPill({ iconsOnly }: { iconsOnly: boolean }) {
   const { can } = useAuth();
   const pathname = usePathname();
   const items = visibleNav(can).flatMap((s) => s.items);
-  const badges: Record<string, number> = { accountRequests: usePendingRequestCount() };
+  const overdue = useOverdueCount(can("loan.release", "loan.receive", "loan.view_borrower"));
+  const badges: Record<string, number> = { accountRequests: usePendingRequestCount(), overdueLoans: overdue };
 
   // Icons only. The page you are on also shows its name; on desktop, hovering
   // an icon shows its name in a small tag underneath.
@@ -124,8 +126,8 @@ function NotificationBell({ count }: { count: number }) {
   );
 }
 
-/** Avatar button that opens a small menu: who is signed in, and sign out. */
-function AccountMenu({ showName, wide }: { showName: boolean; wide: boolean }) {
+/** Initials only; tapping opens a small menu with the name and Sign out. */
+function AccountMenu({ wide }: { wide: boolean }) {
   const { user, signOut } = useAuth();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -141,12 +143,6 @@ function AccountMenu({ showName, wide }: { showName: boolean; wide: boolean }) {
         accessibilityLabel="Account menu"
       >
         <Avatar name={user?.fullName} size={32} />
-        {showName && (
-          <Text style={styles.accountName} numberOfLines={1}>
-            {user?.fullName}
-          </Text>
-        )}
-        {showName && <Icon name="chevronDown" size={15} color={colors.muted} />}
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
@@ -218,7 +214,7 @@ export function AppShell({ children }: PropsWithChildren) {
       <View style={[styles.bar, { top, paddingHorizontal: wide ? spacing.xl : spacing.md }]} pointerEvents="box-none">
         {/* Phones: no logo badge, the menu takes that room. */}
         {wide ? (
-        <Pressable onPress={() => go("/")} style={[styles.chip, styles.brandChip]} accessibilityRole="link" accessibilityLabel="File Library — Dashboard">
+        <Pressable onPress={() => go("/")} style={styles.brand} accessibilityRole="link" accessibilityLabel="File Library — Dashboard">
           {/* Inside the app: the plain monogram (fls-logo.svg). The sign-in pages use the tile. */}
           <FlsLogo height={wide ? 24 : 22} />
           {roomy && (
@@ -234,7 +230,7 @@ export function AppShell({ children }: PropsWithChildren) {
 
         <View style={[styles.chip, styles.actionsChip]}>
           <NotificationBell count={unread} />
-          <AccountMenu showName={roomy} wide={wide} />
+          <AccountMenu wide={wide} />
         </View>
 
         {wide && (
@@ -256,7 +252,8 @@ const styles = StyleSheet.create({
   bar: { position: "absolute", left: 0, right: 0, height: BAR_HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 10 },
   center: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" },
   chip: { height: BAR_HEIGHT, flexDirection: "row", alignItems: "center", borderRadius: radius.pill, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder, ...shadow.md, ...glassEffect },
-  brandChip: { gap: 10, paddingLeft: 16, paddingRight: 16 },
+  // No glass container behind the logo and name; they sit straight on the page.
+  brand: { height: BAR_HEIGHT, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 4 },
   actionsChip: { gap: 4, paddingHorizontal: 6 },
   brandName: { fontSize: font.size.md, fontWeight: "600", color: colors.ink, letterSpacing: -0.2 },
   brandOrg: { fontSize: 11, color: colors.muted, marginTop: 1, letterSpacing: 0.3, marginRight: 6 },
@@ -279,8 +276,7 @@ const styles = StyleSheet.create({
 
   roundButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
   roundButtonHover: { backgroundColor: colors.glassHover },
-  accountButton: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 4, paddingRight: 4, borderRadius: radius.pill },
-  accountName: { maxWidth: 150, fontSize: font.size.sm, fontWeight: "600", color: colors.ink },
+  accountButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
   count: { position: "absolute", top: 3, right: 2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 2, borderColor: colors.surface },
   countText: { color: colors.onPrimary, fontSize: 9.5, fontWeight: "700" },
 
