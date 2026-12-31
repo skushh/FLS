@@ -180,7 +180,7 @@ describe("administrator review", () => {
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.equal(res.body.user.mustChangePassword, false);
     assert.ok(res.body.user.permissions.includes("file.create"));
-    assert.equal((await c.get("/employees")).status, 200);
+    assert.equal((await c.get("/employees")).status, 403, "staff cannot open the employee directory");
     assert.equal((await c.get("/account-requests")).status, 403, "staff cannot review account requests");
   });
 
