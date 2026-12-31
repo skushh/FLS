@@ -64,8 +64,10 @@ export default function ChangePasswordScreen() {
             error={errors.newPassword}
           />
           <TextField label="Confirm new password" value={confirm} onChangeText={setConfirm} password autoCapitalize="none" error={errors.confirm} onSubmitEditing={submit} />
-          <Button label="Save and continue" onPress={submit} loading={saving} block />
-          <Button label="Sign out" variant="ghost" onPress={() => void signOut()} block />
+          <Button label="Save and continue" onPress={submit} loading={saving} block
+            confirm={{ title: "Change your password?", message: "From now on you sign in with the new password.", confirmLabel: "Change password" }} />
+          <Button label="Sign out" variant="ghost" onPress={() => void signOut()} block
+            confirm={{ title: "Sign out?", message: "Your password is not changed. You will need to sign in again." }} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
