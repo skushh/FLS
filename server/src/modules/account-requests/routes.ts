@@ -176,9 +176,12 @@ accountRequestRoutes.post("/:id/approve", async (c) => {
     await sendMailSafely({
       to: result.email,
       subject: "Your account is ready – FRSD File Library System",
-      text:
-        `Hello ${result.fullName},\n\nYour account request was approved. You can now sign in as "${result.username}" ` +
-        `(or with this email) using the password you chose:\n\n${signInUrl()}\n\nAccess: ${result.label}`,
+      greeting: `Hello ${result.fullName},`,
+      paragraphs: [
+        `Your account request was approved. Sign in as "${result.username}" (or with this email address) using the password you chose.`,
+        `Your access: ${result.label}.`,
+      ],
+      action: { label: "Sign in to FLS", url: signInUrl() },
     });
     return c.json({ userId: result.userId });
   } catch (err) {
@@ -212,7 +215,8 @@ accountRequestRoutes.post("/:id/reject", async (c) => {
   await sendMailSafely({
     to: req.email,
     subject: "Your account request – FRSD File Library System",
-    text: `Hello ${req.fullName},\n\nYour account request was not approved.\nReason: ${remarks}\n\nFor questions, please contact the FRSD Secretary.`,
+    greeting: `Hello ${req.fullName},`,
+    paragraphs: ["Your account request was not approved.", `Reason: ${remarks}`, "For questions, please contact the FRSD Secretary."],
   });
   return c.json({ ok: true });
 });
