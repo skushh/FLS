@@ -11,13 +11,25 @@ import { TextField } from "@/components/ui/text-field";
 import { useAuth } from "@/features/auth/auth-context";
 import { RequirePermission } from "@/features/auth/require-permission";
 import { useCategories } from "@/features/categories/types";
-import { prettyPath } from "@/features/locations/types";
+import { usePlaceNames } from "@/features/locations/types";
 import { useDivisions, useSubOffices } from "@/features/org/queries";
 import { useIsWide } from "@/hooks/use-layout";
 import { colors, font, spacing } from "@/theme/tokens";
 import type { FileStatus } from "@shared/domain";
+import { dayText } from "@/features/loans/types";
 import { FileFormDialog } from "./file-form";
 import { periodText, STATUS_LABELS, STATUS_TONES, useFiles, type FileSummary } from "./types";
+
+/** "Shelf 1 › Row 1" with the room underneath. */
+function PlaceCell({ path }: { path: string }) {
+  const place = usePlaceNames();
+  return (
+    <View>
+      <Text style={styles.cellText} numberOfLines={2}>{place.inside(path)}</Text>
+      {path.includes("/") && <Text style={styles.cellMeta} numberOfLines={1}>{place.top(path)}</Text>}
+    </View>
+  );
+}
 
 export function FileStatusBadge({ status }: { status: FileStatus }) {
   return <Badge label={STATUS_LABELS[status]} tone={STATUS_TONES[status]} />;
@@ -43,16 +55,22 @@ const columns: Column<FileSummary>[] = [
     label: "Location",
     flex: 1.6,
     render: (f) =>
-      f.locationPath ? (
-        <View>
-          <Text style={styles.cellText} numberOfLines={1}>{f.locationName}</Text>
-          <Text style={styles.cellMeta} numberOfLines={1}>{prettyPath(f.locationPath)}</Text>
+      f.locationPath ? <PlaceCell path={f.locationPath} /> : "—",
+  },
+  {
+    key: "status",
+    label: "Status",
+    flex: 1.1,
+    render: (f) =>
+      f.status === "BORROWED" && f.dueDate ? (
+        <View style={{ gap: 3, alignItems: "flex-start" }}>
+          {f.overdue ? <Badge label="Overdue" tone="danger" /> : <FileStatusBadge status={f.status} />}
+          <Text style={styles.cellMeta}>Due {dayText(f.dueDate)}</Text>
         </View>
       ) : (
-        "—"
+        <FileStatusBadge status={f.status} />
       ),
   },
-  { key: "status", label: "Status", flex: 1, render: (f) => <FileStatusBadge status={f.status} /> },
 ];
 
 const PAGE_SIZE = 25;
