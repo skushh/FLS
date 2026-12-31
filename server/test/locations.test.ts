@@ -58,8 +58,11 @@ after(async () => {
 describe("location types", () => {
   it("lists the levels and which may sit inside which", async () => {
     const types = (await staff.get("/locations/types")).body.items as { code: string; isRoot: boolean; parentTypeIds: number[] }[];
-    assert.deepEqual(types.map((t) => t.code), ["AREA", "ROOM", "CABINET", "SHELF", "BOX", "FOLDER"]);
+    assert.deepEqual(types.map((t) => t.code), ["AREA", "ROOM", "CABINET", "SHELF", "ROW", "BOX", "FOLDER"]);
     assert.ok(types.find((t) => t.code === "AREA")?.isRoot);
+    // The office's layout: Room 1 (FRSD Office) → Shelf 1 → Row 1.
+    assert.ok(types.find((t) => t.code === "ROOM")?.isRoot, "a room can be at the top");
+    assert.ok(types.find((t) => t.code === "ROW")?.parentTypeIds.includes(ids.type_SHELF!), "rows go inside shelves");
     assert.ok(types.find((t) => t.code === "SHELF")?.parentTypeIds.includes(ids.type_CABINET!));
   });
 });
@@ -169,6 +172,27 @@ describe("archiving", () => {
     await head.post(`/locations/${ids.cab3}/archive`, {});
     const res = await create({ typeId: ids.type_SHELF, parentId: ids.cab3, code: "S9", name: "S9" });
     assert.equal(res.status, 422);
+  });
+});
+
+describe("deleting", () => {
+  it("deletes a location added by mistake (room → shelf → row), innermost first", async () => {
+    const room = await create({ typeId: ids.type_ROOM, code: "R9", name: "Room 9 (by mistake)" });
+    assert.equal(room.status, 201, JSON.stringify(room.body));
+    const shelf = await create({ typeId: ids.type_SHELF, parentId: room.body.id, code: "S1", name: "Shelf 1" });
+    const row = await create({ typeId: ids.type_ROW, parentId: shelf.body.id, code: "ROW1", name: "Row 1" });
+    assert.equal(row.status, 201, JSON.stringify(row.body));
+
+    const blocked = await head.del(`/locations/${room.body.id}`);
+    assert.equal(blocked.status, 422, "not while something is inside");
+    assert.equal((await staff.del(`/locations/${row.body.id}`)).status, 403, "staff cannot delete");
+
+    assert.equal((await head.del(`/locations/${row.body.id}`)).status, 200);
+    assert.equal((await head.del(`/locations/${shelf.body.id}`)).status, 200);
+    assert.equal((await head.del(`/locations/${room.body.id}`)).status, 200);
+    assert.equal((await head.del(`/locations/${room.body.id}`)).status, 404);
+    const actions = ((await head.get("/audit-logs?pageSize=100")).body.items as { action: string }[]).map((x) => x.action);
+    assert.ok(actions.includes("LOCATION_DELETED"));
   });
 });
 
