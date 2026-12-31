@@ -16,6 +16,21 @@ import { binderTotal, locationsKey, prettyPath, type LocationType, type StorageL
 
 export type LocationDialogTarget = { mode: "create"; parent: StorageLocation | null } | { mode: "edit"; location: StorageLocation };
 
+/** Example code and name for each kind, so a storage area is not named like a cabinet. */
+const EXAMPLES: Record<string, { code: string; name: string }> = {
+  AREA: { code: "e.g. BLDG2", name: "e.g. Annex Building" },
+  ROOM: { code: "e.g. R1", name: "e.g. Room 1 (FRSD Office)" },
+  CABINET: { code: "e.g. C02", name: "e.g. Cabinet 2 (steel, 4 drawers)" },
+  SHELF: { code: "e.g. S1", name: "e.g. Shelf 1" },
+  ROW: { code: "e.g. ROW1", name: "e.g. Row 1" },
+  BOX: { code: "e.g. B01", name: "e.g. Box 1" },
+  FOLDER: { code: "e.g. F01", name: "e.g. Folder 1" },
+};
+
+/** The office's usual layout is Room → Shelf → Row, so those are suggested first. */
+const PREFERRED = ["ROOM", "SHELF", "ROW"];
+const preferredType = (allowed: LocationType[]) => PREFERRED.map((c) => allowed.find((t) => t.code === c)).find(Boolean) ?? allowed[0];
+
 /** Add a location (at the top, or inside another) or view/edit one. */
 export function LocationDialog({
   target,
@@ -41,7 +56,7 @@ export function LocationDialog({
   // Which kinds of location may go here.
   const allowedTypes = types.filter((t) => (parent ? t.parentTypeIds.includes(parent.typeId) : t.isRoot));
   const [form, setForm] = useState({
-    typeId: editing?.typeId ?? allowedTypes[0]?.id ?? null,
+    typeId: editing?.typeId ?? preferredType(allowedTypes)?.id ?? null,
     code: editing?.code ?? "",
     name: editing?.name ?? "",
     capacity: editing?.capacity != null ? String(editing.capacity) : "",
@@ -69,7 +84,15 @@ export function LocationDialog({
       onClose();
     },
   });
-  const errs = save.error ? formErrors(save.error) : restore.error ? formErrors(restore.error) : null;
+  // Only for a location that was never used; one with binder history is archived instead.
+  const remove = useMutation({
+    mutationFn: () => api.delete(`/locations/${editing!.id}`),
+    onSuccess: async () => {
+      await refresh();
+      onClose();
+    },
+  });
+  const errs = save.error ? formErrors(save.error) : restore.error ? formErrors(restore.error) : remove.error ? formErrors(remove.error) : null;
 
   const type = types.find((t) => t.id === (editing?.typeId ?? form.typeId));
   const childTypes = editing ? types.filter((t) => t.parentTypeIds.includes(editing.typeId)) : [];
@@ -79,6 +102,21 @@ export function LocationDialog({
   const footer = readOnly ? (
     <>
       <Button label="Close" variant="secondary" onPress={onClose} />
+      {archived && canManage && editing && (
+        <Button
+          label="Delete"
+          variant="danger"
+          icon="trash"
+          onPress={() => remove.mutate()}
+          loading={remove.isPending}
+          confirm={{
+            title: `Delete ${editing.name}?`,
+            message: "It is removed for good. Only a location that is empty and never held a binder can be deleted; otherwise archive it.",
+            confirmLabel: "Delete location",
+            danger: true,
+          }}
+        />
+      )}
       {archived && canManage && (
         <Button label="Restore location" icon="restore" onPress={() => restore.mutate()} loading={restore.isPending}
           confirm={{ title: `Restore ${editing?.name}?`, message: "Binders can be placed here again." }} />
@@ -86,7 +124,22 @@ export function LocationDialog({
     </>
   ) : (
     <>
-      {editing && <Button label="Archive…" variant="danger" icon="archive" onPress={() => setConfirmArchive(true)} />}
+      {editing && (
+        <Button
+          label="Delete"
+          variant="danger"
+          icon="trash"
+          onPress={() => remove.mutate()}
+          loading={remove.isPending}
+          confirm={{
+            title: `Delete ${editing.name}?`,
+            message: "It is removed for good. Only a location that is empty and never held a binder can be deleted; otherwise archive it.",
+            confirmLabel: "Delete location",
+            danger: true,
+          }}
+        />
+      )}
+      {editing && <Button label="Archive…" variant="secondary" icon="archive" onPress={() => setConfirmArchive(true)} />}
       {editing && childTypes.length > 0 && <Button label="Add inside" variant="secondary" icon="plus" onPress={() => onAddInside(editing)} />}
       <Button label="Cancel" variant="secondary" onPress={onClose} />
       <Button
@@ -130,6 +183,17 @@ export function LocationDialog({
         </View>
       )}
 
+      {!editing && !parent && (
+        <Banner
+          tone="info"
+          icon="mapPin"
+          message="At the top level, add a room, such as “Room 1 (FRSD Office)”. A room holds shelves and cabinets, not binders. After saving it, choose “Add inside” to add Shelf 1, then add Row 1, Row 2… inside the shelf. Binders go on shelves and rows. Use a storage area only for a whole separate building."
+        />
+      )}
+      {!editing && type && !type.canHoldFiles && parent && (
+        <Banner tone="info" icon="mapPin" message={`A ${type.name.toLowerCase()} holds other locations, not binders. Add shelves or cabinets inside it afterwards.`} />
+      )}
+
       {!editing && (
         allowedTypes.length ? (
           <Select
@@ -148,10 +212,10 @@ export function LocationDialog({
       <View style={styles.row}>
         <View style={styles.codeCol}>
           <TextField label="Code" required autoCapitalize="characters" value={form.code} onChangeText={(v) => set("code", v.toUpperCase())}
-            placeholder="e.g. C02" editable={!readOnly} hint="Short label used in the address." error={errs?.fields.code} />
+            placeholder={EXAMPLES[type?.code ?? ""]?.code ?? "e.g. C02"} editable={!readOnly} hint="Short label used in the address." error={errs?.fields.code} />
         </View>
         <View style={styles.nameCol}>
-          <TextField label="Name" required value={form.name} onChangeText={(v) => set("name", v)} placeholder="e.g. Cabinet 2 (steel, 4 drawers)"
+          <TextField label="Name" required value={form.name} onChangeText={(v) => set("name", v)} placeholder={EXAMPLES[type?.code ?? ""]?.name ?? "e.g. Cabinet 2 (steel, 4 drawers)"}
             editable={!readOnly} error={errs?.fields.name} />
         </View>
       </View>
