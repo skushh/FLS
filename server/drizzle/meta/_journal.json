@@ -22,6 +22,20 @@
       "when": 1798467495701,
       "tag": "0002_account_requests_and_user_email",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1798551255117,
+      "tag": "0003_staff_no_borrower_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798560732520,
+      "tag": "0004_staff_no_employee_directory",
+      "breakpoints": true
     }
   ]
 }
