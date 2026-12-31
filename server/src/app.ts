@@ -13,7 +13,10 @@ import type { AppEnv } from "./http/env";
 import { CLIENT_HEADER, requestMeta, requireAuth, requireClientHeader } from "./http/middleware";
 import { AppError } from "./lib/errors";
 import { auditRoutes } from "./modules/audit/routes";
+import { categoryRoutes } from "./modules/categories/routes";
 import { employeeRoutes } from "./modules/employees/routes";
+import { fileRoutes } from "./modules/files/routes";
+import { locationRoutes } from "./modules/locations/routes";
 import { notificationRoutes } from "./modules/notifications/routes";
 import { orgRoutes } from "./modules/org/routes";
 import { roleRoutes } from "./modules/roles/routes";
@@ -56,6 +59,9 @@ export function createApp() {
   const secured: [string, Hono<AppEnv>][] = [
     ["/org", orgRoutes],
     ["/employees", employeeRoutes],
+    ["/categories", categoryRoutes],
+    ["/locations", locationRoutes],
+    ["/files", fileRoutes],
     ["/users", userRoutes],
     ["/account-requests", accountRequestRoutes],
     ["/roles", roleRoutes],
