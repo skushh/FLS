@@ -62,12 +62,13 @@ function verificationMail(to: string, name: string, token: string, hours: number
   return {
     to,
     subject: "Confirm your email – FRSD File Library System",
-    text:
-      `Hello ${name},\n\n` +
-      `We received a request to create an account in the FRSD File Library System.\n` +
-      `Confirm your email address by opening this link:\n\n${verifyLink(token)}\n\n` +
-      `The link is valid for ${hours} hours. After you confirm, the FRSD Secretary will review your request.\n\n` +
-      `If you did not ask for an account, ignore this email.`,
+    greeting: `Hello ${name},`,
+    paragraphs: [
+      "We received a request to create an account in the FRSD File Library System.",
+      "Confirm your email address to continue. After you confirm, the FRSD Secretary reviews your request and assigns your access.",
+    ],
+    action: { label: "Confirm my email", url: verifyLink(token) },
+    note: `The link works once and expires in ${hours} hours. If you did not ask for an account, ignore this email.`,
   };
 }
 
