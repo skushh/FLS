@@ -15,12 +15,15 @@ type Props = {
   danger?: boolean;
   /** Ask for a reason that is saved in the audit log. */
   withRemarks?: boolean;
+  /** The reason must be filled in before confirming. */
+  remarksRequired?: boolean;
+  remarksLabel?: string;
   onConfirm: (remarks: string) => Promise<unknown> | void;
   onClose: () => void;
 };
 
 /** In-app confirmation (browser confirm() is not used anywhere). */
-export function ConfirmDialog({ visible, title, message, confirmLabel, danger, withRemarks, onConfirm, onClose }: Props) {
+export function ConfirmDialog({ visible, title, message, confirmLabel, danger, withRemarks, remarksRequired, remarksLabel, onConfirm, onClose }: Props) {
   const [remarks, setRemarks] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,12 +50,14 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, danger, w
       footer={
         <>
           <Button label="Cancel" variant="secondary" onPress={onClose} disabled={busy} />
-          <Button label={confirmLabel} variant={danger ? "danger" : "primary"} onPress={run} loading={busy} />
+          <Button label={confirmLabel} variant={danger ? "danger" : "primary"} onPress={run} loading={busy} disabled={withRemarks && remarksRequired && !remarks.trim()} />
         </>
       }
     >
       {typeof message === "string" ? <Text style={{ color: colors.text, fontSize: font.size.md, lineHeight: 21 }}>{message}</Text> : message}
-      {withRemarks && <TextField label="Reason (saved in the audit log)" value={remarks} onChangeText={setRemarks} multiline />}
+      {withRemarks && (
+        <TextField label={remarksLabel ?? "Reason (saved in the audit log)"} required={remarksRequired} value={remarks} onChangeText={setRemarks} multiline />
+      )}
       {!!error && <Banner message={error} />}
     </Dialog>
   );
