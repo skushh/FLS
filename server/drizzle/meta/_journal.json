@@ -36,6 +36,20 @@
       "when": 1798560732520,
       "tag": "0004_staff_no_employee_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1798696113678,
+      "tag": "0005_loan_default_five_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1798699289898,
+      "tag": "0006_rooms_top_level_and_rows",
+      "breakpoints": true
     }
   ]
 }
