@@ -227,11 +227,19 @@ describe("permissions are enforced on the server", () => {
     await viewer.loginAndActivate("ana.view", "TempPass2026e", "AnaPass2026ff");
   });
 
-  it("FRSD staff cannot manage users or read audit logs", async () => {
+  it("FRSD staff cannot manage users, read audit logs or open the employee directory", async () => {
     assert.equal((await staff.get("/users")).status, 403);
     assert.equal((await staff.get("/audit-logs")).status, 403);
-    assert.equal((await staff.get("/employees")).status, 200); // employee.view
+    assert.equal((await staff.get("/employees")).status, 403); // the directory is administrator-only
     assert.equal((await staff.post("/employees", { employeeNo: "X", fullName: "X", departmentId: ids.frsd })).status, 403);
+  });
+
+  it("only the Administrator and Super Administrator see borrower names", async () => {
+    const staffPerms: string[] = (await staff.get("/auth/me")).body.user.permissions;
+    assert.ok(staffPerms.includes("loan.release"), "staff still lend binders");
+    assert.ok(!staffPerms.includes("loan.view_borrower"), "staff must not see borrowers");
+    assert.ok((await secretary.get("/auth/me")).body.user.permissions.includes("loan.view_borrower"));
+    assert.ok((await headClient.get("/auth/me")).body.user.permissions.includes("loan.view_borrower"));
   });
 
   it("viewers cannot see the employee directory or any admin data", async () => {
