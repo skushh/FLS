@@ -76,19 +76,22 @@ export const CATEGORIES: Record<string, SeedCategory[]> = {
   ],
 };
 
-/** Storage hierarchy levels and which level may sit inside which. */
+/** Storage hierarchy levels and which level may sit inside which. Usual layout: Room → Shelf → Row. */
 export const LOCATION_TYPES = [
   { code: "AREA", name: "Storage Area", level: 1, isRoot: true, canHoldFiles: false, parents: [] },
-  { code: "ROOM", name: "Room", level: 2, isRoot: false, canHoldFiles: false, parents: ["AREA"] },
+  // A room may stand alone (e.g. "Room 1 – FRSD Office") or sit in a storage area.
+  { code: "ROOM", name: "Room", level: 2, isRoot: true, canHoldFiles: false, parents: ["AREA"] },
   { code: "CABINET", name: "Cabinet", level: 3, isRoot: false, canHoldFiles: true, parents: ["ROOM", "AREA"] },
   { code: "SHELF", name: "Shelf", level: 4, isRoot: false, canHoldFiles: true, parents: ["CABINET", "ROOM"] },
-  { code: "BOX", name: "Box", level: 5, isRoot: false, canHoldFiles: true, parents: ["SHELF", "CABINET"] },
-  { code: "FOLDER", name: "Folder", level: 6, isRoot: false, canHoldFiles: true, parents: ["BOX", "SHELF", "CABINET"] },
+  // A row is one level of a shelf: "Shelf 1, Row 1".
+  { code: "ROW", name: "Row", level: 5, isRoot: false, canHoldFiles: true, parents: ["SHELF"] },
+  { code: "BOX", name: "Box", level: 6, isRoot: false, canHoldFiles: true, parents: ["ROW", "SHELF", "CABINET"] },
+  { code: "FOLDER", name: "Folder", level: 7, isRoot: false, canHoldFiles: true, parents: ["BOX", "ROW", "SHELF", "CABINET"] },
 ];
 
 export const SETTINGS: { key: string; value: unknown; description: string }[] = [
   { key: "organization.name", value: "CAGELCO II", description: "Cooperative name shown on reports and labels" },
-  { key: "loans.default_days", value: 7, description: "Default number of days before a borrowed binder is due" },
+  { key: "loans.default_days", value: 5, description: "Default number of days before a borrowed binder is due" },
   { key: "loans.max_days", value: 30, description: "Longest allowed borrowing period in days" },
   {
     key: "reshuffle.read_grace_days",
