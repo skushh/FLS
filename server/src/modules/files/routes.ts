@@ -7,11 +7,13 @@ import { FILE_STATUSES } from "../../../../shared/domain";
 import { writeAudit } from "../../audit/audit";
 import { hasPermission, type Principal } from "../../auth/principal";
 import { db, type Tx } from "../../db/client";
-import { categories, divisions, employees, fileMovements, files, locationTypes, storageLocations, subOffices, users } from "../../db/schema";
+import { categories, divisions, employees, fileMovements, files, loans, locationTypes, storageLocations, subOffices, users } from "../../db/schema";
 import { env } from "../../env";
 import { actorOf, type AppEnv } from "../../http/env";
 import { requirePermission } from "../../http/middleware";
 import { notifyHead } from "../../notifications/notify";
+import { loanInfoFor } from "../loans/routes";
+import { officeDate } from "../loans/service";
 import { conflict, invalid, isDuplicateKey, notFound } from "../../lib/errors";
 import { likeEscape } from "../../lib/pagination";
 import { newQrToken } from "../../lib/tokens";
@@ -26,6 +28,7 @@ import {
   defaultTitle,
   fieldsFor,
   isDate,
+  namesOf,
   naturalKey,
   newFileCode,
   normalizePeriod,
@@ -94,6 +97,8 @@ const summaryColumns = {
   locationId: files.currentLocationId,
   locationName: loc.name,
   locationPath: loc.path,
+  /** Due moment of the open loan, if the binder is out. */
+  loanDueAt: loans.dueAt,
   createdAt: files.createdAt,
   updatedAt: files.updatedAt,
 };
@@ -105,16 +110,20 @@ const summaryQuery = () =>
     .innerJoin(divisions, eq(divisions.id, files.divisionId))
     .innerJoin(categories, eq(categories.id, files.categoryId))
     .leftJoin(subOffices, eq(subOffices.id, files.subOfficeId))
-    .leftJoin(loc, eq(loc.id, files.currentLocationId));
+    .leftJoin(loc, eq(loc.id, files.currentLocationId))
+    // At most one open loan per binder (unique index), so this never duplicates rows.
+    .leftJoin(loans, and(eq(loans.fileId, files.id), eq(loans.status, "OPEN")));
 
 type SummaryRow = Awaited<ReturnType<typeof summaryQuery>>[number];
 
 function present(r: SummaryRow, label: (id: number) => string) {
-  const { periodGranularity, ...rest } = r;
+  const { periodGranularity, loanDueAt, ...rest } = r;
   return {
     ...rest,
     categoryLabel: label(r.categoryId),
     periodLabel: periodLabel(periodGranularity, r),
+    dueDate: loanDueAt ? officeDate(loanDueAt) : null,
+    overdue: !!loanDueAt && loanDueAt < new Date(),
   };
 }
 
@@ -208,18 +217,6 @@ fileRoutes.get("/by-qr/:token", requirePermission("file.view"), async (c) => {
   return c.json({ id: row.id });
 });
 
-/** Full names for user ids (two aliases of one table in a join confuse drizzle's row types). */
-async function namesOf(ids: (number | null)[]) {
-  const wanted = [...new Set(ids.filter((v): v is number => v != null))];
-  if (!wanted.length) return new Map<number, string>();
-  const rows = await db
-    .select({ id: users.id, name: employees.fullName })
-    .from(users)
-    .innerJoin(employees, eq(employees.id, users.employeeId))
-    .where(inArray(users.id, wanted));
-  return new Map(rows.map((r) => [r.id, r.name]));
-}
-
 async function loadVisible(principal: Principal, id: number) {
   const [row] = await summaryQuery().where(eq(files.id, id));
   if (!row) throw notFound("Binder");
@@ -304,6 +301,7 @@ fileRoutes.get("/:id", requirePermission("file.view"), async (c) => {
     category: { id: leaf.id, code: leaf.code, name: leaf.name, periodGranularity: leaf.periodGranularity, requiresSubOffice: leaf.requiresSubOffice },
     fields,
     movements,
+    ...(await loanInfoFor(principal, id)),
   });
 });
 
