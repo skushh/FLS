@@ -10,7 +10,7 @@ import { Select, type Option } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { inheritedFields, useCategories, type Category, type CategoryField } from "@/features/categories/types";
-import { prettyPath, useLocations } from "@/features/locations/types";
+import { useLocations, usePlaceNames } from "@/features/locations/types";
 import { useSubOffices } from "@/features/org/queries";
 import { api } from "@/lib/api";
 import { formErrors } from "@/lib/form-errors";
@@ -165,13 +165,15 @@ export function FileFormDialog(props: Props) {
       ? [...inheritedFields(category, allCategories), ...category.fields.filter((f) => !f.archivedAt)]
       : [];
 
+  const place = usePlaceNames();
   const placeOptions: Option<number>[] = (locations.data ?? [])
     .filter((l) => l.canHoldFiles && !l.archivedAt)
     .map((l) => ({
       value: l.id,
-      label: `${l.name}`,
-      hint: `${prettyPath(l.path)}${l.capacity != null ? ` · ${l.fileCount}/${l.capacity}` : ""}`,
-    }));
+      label: place.full(l.path),
+      hint: l.capacity != null ? `${l.fileCount} of ${l.capacity} binders` : undefined,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 
   const subName = subOffices.find((s) => s.id === form.subOfficeId)?.code ?? null;
   const vol = Number(form.volumeNo) || 1;
@@ -218,10 +220,10 @@ export function FileFormDialog(props: Props) {
   const errs = save.error ? formErrors(save.error) : null;
   const fe = errs?.fields ?? {};
 
-  const place = placeOptions.find((o) => o.value === form.locationId);
+  const chosen = placeOptions.find((o) => o.value === form.locationId);
   const confirmMessage = editing
     ? "The change is saved in this binder's history."
-    : `${form.title.trim() || suggestedTitle || "This binder"} will be registered${place ? ` at ${place.hint?.split(" · ")[0]}` : ""}. A file code is assigned when you confirm.`;
+    : `${form.title.trim() || suggestedTitle || "This binder"} will be registered${chosen ? ` at ${chosen.label}` : ""}. A file code is assigned when you confirm.`;
 
   return (
     <Dialog
@@ -345,12 +347,12 @@ export function FileFormDialog(props: Props) {
 
       <Section title="Where it is kept" subtitle={editing ? "Moving a binder is done with a transfer, so its history stays complete." : "Only cabinets, shelves, boxes and folders hold binders."}>
         {editing ? (
-          <Field label="Current location" value={editing.locationPath ? `${editing.locationName} · ${prettyPath(editing.locationPath)}` : "—"} />
+          <Field label="Current location" value={place.full(editing.locationPath)} />
         ) : placeOptions.length || locations.isPending ? (
           <Select label="Storage location" required value={form.locationId} options={placeOptions} placeholder="Choose a cabinet, shelf, box or folder"
             onChange={(v) => set("locationId", v)} error={fe.locationId} />
         ) : (
-          <Banner tone="warning" message="No storage location can hold binders yet. Ask the Administrator to add cabinets or shelves under Storage Locations." />
+          <Banner tone="warning" message="No place can hold binders yet. Rooms only contain other locations; binders go on a shelf or row (or in a cabinet, box or folder). Ask the Administrator to add a shelf inside a room under Storage Locations." />
         )}
         <View style={styles.row}>
           <View style={styles.col}>
