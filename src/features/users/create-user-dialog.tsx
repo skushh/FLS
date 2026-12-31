@@ -61,7 +61,8 @@ export function CreateUserDialog({ visible, onClose }: { visible: boolean; onClo
       footer={
         <>
           <Button label="Cancel" variant="secondary" onPress={onClose} />
-          <Button label="Create account" onPress={() => create.mutate()} loading={create.isPending} />
+          <Button label="Create account" onPress={() => create.mutate()} loading={create.isPending}
+            confirm={{ title: "Create this account?", message: "The person signs in with the temporary password and must choose their own." }} />
         </>
       }
     >
