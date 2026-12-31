@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableStateCallbackType } from "react-native";
 
 import { Text } from "@/components/ui/text";
 import { colors, font, radius, shadow, spacing } from "@/theme/tokens";
+import { Dialog } from "./dialog";
 import { Icon, type IconName } from "./icon";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost" | "subtle";
@@ -17,6 +19,21 @@ type Props = {
   /** Stretch to the container width (forms on phones). */
   block?: boolean;
   accessibilityLabel?: string;
+  /**
+   * Ask before doing it. Every button that saves, sends or changes something
+   * gets one, so a mis-click is always safe; the action runs only after
+   * "Yes" in the confirmation window.
+   */
+  confirm?: ConfirmOptions;
+};
+
+export type ConfirmOptions = {
+  title: string;
+  message: string;
+  /** Label of the button that goes ahead. Defaults to the button's own label. */
+  confirmLabel?: string;
+  /** Red confirm button, for actions that take something away. */
+  danger?: boolean;
 };
 
 /** Pressable state on web also carries `hovered`. */
@@ -30,12 +47,14 @@ const look: Record<Variant, { bg: string; hover: string; pressed: string; fg: st
   subtle: { bg: colors.surfaceAlt, hover: colors.divider, pressed: colors.border, fg: colors.text, border: "transparent" },
 };
 
-export function Button({ label, onPress, variant = "primary", icon, loading, disabled, size = "md", block, accessibilityLabel }: Props) {
+export function Button({ label, onPress, variant = "primary", icon, loading, disabled, size = "md", block, accessibilityLabel, confirm }: Props) {
   const v = look[variant];
   const inactive = disabled || loading;
+  const [asking, setAsking] = useState(false);
   return (
+    <>
     <Pressable
-      onPress={onPress}
+      onPress={confirm ? () => setAsking(true) : onPress}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
@@ -58,10 +77,35 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
         <Text style={[styles.label, size === "sm" && styles.labelSm, { color: v.fg }]}>{label}</Text>
       </View>
     </Pressable>
+    {confirm && asking && (
+      <Dialog
+        visible
+        width={440}
+        title={confirm.title}
+        onClose={() => setAsking(false)}
+        footer={
+          <>
+            <Button label="No, go back" variant="secondary" onPress={() => setAsking(false)} />
+            <Button
+              label={confirm.confirmLabel ?? label}
+              variant={confirm.danger ? "danger" : "primary"}
+              onPress={() => {
+                setAsking(false);
+                onPress?.();
+              }}
+            />
+          </>
+        }
+      >
+        <Text style={styles.confirmText}>{confirm.message}</Text>
+      </Dialog>
+    )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  confirmText: { fontSize: font.size.md, lineHeight: 22, color: colors.text },
   base: { borderWidth: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   sm: { height: 32, paddingHorizontal: spacing.md },
   md: { height: 38, paddingHorizontal: 14 },
