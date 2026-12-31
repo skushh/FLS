@@ -39,7 +39,7 @@ const startOfToday = () => {
 };
 
 /** Modules still to be delivered, shown so users know what is coming. */
-const UPCOMING = ["File Registry", "Storage Locations", "Borrowing & Returning", "File Transfers", "Reshuffling", "Reports"];
+const UPCOMING = ["Borrowing & Returning", "File Transfers", "Reshuffling", "Reports"];
 
 export default function DashboardScreen() {
   const { user, can } = useAuth();
@@ -52,7 +52,7 @@ export default function DashboardScreen() {
   const employees = useQuery({
     queryKey: ["employees", "count"],
     queryFn: () => api.get<Page<unknown>>("/employees", { pageSize: 1 }),
-    enabled: can("employee.view", "employee.manage"),
+    enabled: can("employee.manage"),
   });
   const today = useQuery({
     queryKey: ["audit", "today"],
@@ -60,6 +60,12 @@ export default function DashboardScreen() {
     enabled: can("audit.view"),
   });
   const recent = useQuery({ queryKey: ["audit", "recent"], queryFn: () => api.get<Page<AuditEntry>>("/audit-logs", { pageSize: 6 }), enabled: can("audit.view") });
+  const binders = useQuery({ queryKey: ["files", "list", { pageSize: 1 }], queryFn: () => api.get<Page<unknown>>("/files", { pageSize: 1 }), enabled: can("file.view") });
+  const missing = useQuery({
+    queryKey: ["files", "list", { status: "MISSING", pageSize: 1 }],
+    queryFn: () => api.get<Page<unknown>>("/files", { status: "MISSING", pageSize: 1 }),
+    enabled: can("file.view"),
+  });
   const unread = useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: () => api.get<{ unreadCount: number }>("/notifications", { unread: "true", pageSize: 1 }),
@@ -74,8 +80,10 @@ export default function DashboardScreen() {
       <PageHeader eyebrow={dateLabel} title={`${greeting}, ${user?.fullName.split(" ")[0] ?? ""}`} subtitle="Here is an overview of the File Library System." />
 
       <View style={styles.stats}>
+        {can("file.view") && <StatCard label="Binders on file" value={binders.data?.total} icon="binder" hint="Registered, not archived" loading={binders.isPending} />}
+        {can("file.view") && <StatCard label="Missing binders" value={missing.data?.total} icon="alert" hint="Not where the system says" loading={missing.isPending} />}
         {can("user.manage") && <StatCard label="User accounts" value={users.data?.total} icon="users" hint="People who can sign in" loading={users.isPending} />}
-        {can("employee.view", "employee.manage") && (
+        {can("employee.manage") && (
           <StatCard label="Employees" value={employees.data?.total} icon="idCard" hint="Active in the directory" loading={employees.isPending} />
         )}
         {can("audit.view") && <StatCard label="Activity today" value={today.data?.total} icon="list" hint="Sign-ins and changes" loading={today.isPending} />}
