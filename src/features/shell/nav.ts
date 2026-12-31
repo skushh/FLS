@@ -13,6 +13,8 @@ export type NavItem = {
   icon: IconName;
   /** Shown when the user holds ANY of these. Empty = everyone signed in. */
   anyOf: PermissionKey[];
+  /** Show a count of work waiting here on the menu icon. */
+  badge?: "accountRequests";
 };
 
 export type NavSection = { title: string; items: NavItem[] };
@@ -27,10 +29,18 @@ export const NAV: NavSection[] = [
     items: [{ href: "/", match: "/", label: "Dashboard", short: "Dashboard", description: "Summary of the library", icon: "dashboard", anyOf: [] }],
   },
   {
+    title: "Library",
+    items: [
+      { href: "/files", match: "/files", label: "File Registry", short: "Files", description: "Find, register and label binders", icon: "binder", anyOf: ["file.view"] },
+      { href: "/locations", match: "/locations", label: "Storage Locations", short: "Locations", description: "Where every binder is kept", icon: "mapPin", anyOf: ["location.manage"] },
+      { href: "/categories", match: "/categories", label: "Categories", short: "Categories", description: "How binders are grouped", icon: "folder", anyOf: ["category.manage"] },
+    ],
+  },
+  {
     title: "Administration",
     items: [
-      { href: "/users", match: "/users", label: "User Management", short: "Users", description: "Accounts, roles and access", icon: "users", anyOf: ["user.manage"] },
-      { href: "/employees", match: "/employees", label: "Employees", short: "Employees", description: "Borrowers and staff directory", icon: "idCard", anyOf: ["employee.view", "employee.manage"] },
+      { href: "/users", match: "/users", label: "User Management", short: "Users", description: "Accounts, roles and access", icon: "users", anyOf: ["user.manage"], badge: "accountRequests" },
+      { href: "/employees", match: "/employees", label: "Employees", short: "Employees", description: "Borrowers and staff directory", icon: "idCard", anyOf: ["employee.manage"] },
       { href: "/roles", match: "/roles", label: "Roles & Permissions", short: "Roles", description: "What each role can do", icon: "shield", anyOf: ["role.manage", "user.manage"] },
       { href: "/audit-logs", match: "/audit-logs", label: "Audit Logs", short: "Audit", description: "Every sign-in and change", icon: "list", anyOf: ["audit.view"] },
     ],
