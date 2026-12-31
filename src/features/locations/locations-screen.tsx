@@ -155,7 +155,7 @@ function LocationsView() {
           <EmptyState
             icon="mapPin"
             title={needle ? "No location matches your search" : "No storage locations yet"}
-            message={needle ? undefined : canManage ? "Start with a storage area, for example the Main Office records room, then add rooms, cabinets and shelves inside it." : "The Administrator has not set up storage locations yet."}
+            message={needle ? undefined : canManage ? "Start with a room, for example Room 1 (FRSD Office), then add shelves inside it and rows inside each shelf." : "The Administrator has not set up storage locations yet."}
           />
         ) : (
           <View>
