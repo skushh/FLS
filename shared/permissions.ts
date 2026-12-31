@@ -109,12 +109,12 @@ export const DEFAULT_ROLES: {
     code: "FRSD_STAFF",
     name: "FRSD Employee",
     description:
-      "Finance or CAET division staff. Registers and manages files, processes transfers and borrowing within the assigned division scope.",
+      "Finance or CAET division staff. Registers and manages files, processes transfers and borrowing within the assigned division scope. Borrower names are visible only to the Administrator and Super Administrator.",
     rank: 50,
     grants: [
       "dashboard.view", "file.view", "file.create", "file.update", "file.print_label",
-      "loan.view", "loan.view_borrower", "loan.release", "loan.receive",
-      "transfer.create", "movement.view", "location.view", "employee.view", "reshuffle.view",
+      "loan.view", "loan.release", "loan.receive",
+      "transfer.create", "movement.view", "location.view", "reshuffle.view",
     ],
   },
   {
