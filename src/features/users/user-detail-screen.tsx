@@ -40,7 +40,8 @@ function ResetPasswordDialog({ userId, onClose }: { userId: number; onClose: () 
       footer={
         <>
           <Button label="Cancel" variant="secondary" onPress={onClose} />
-          <Button label="Set temporary password" onPress={() => reset.mutate()} loading={reset.isPending} />
+          <Button label="Set temporary password" onPress={() => reset.mutate()} loading={reset.isPending}
+            confirm={{ title: "Set this temporary password?", message: "Their current password stops working. They must choose a new one when they next sign in.", danger: true }} />
         </>
       }
     >
@@ -69,7 +70,8 @@ function GrantRoleDialog({ userId, onClose, onDone }: { userId: number; onClose:
       footer={
         <>
           <Button label="Cancel" variant="secondary" onPress={onClose} />
-          <Button label="Add role" onPress={() => add.mutate()} loading={add.isPending} />
+          <Button label="Add role" onPress={() => add.mutate()} loading={add.isPending}
+            confirm={{ title: "Give this role?", message: "They get the role's permissions right away. The FRSD Head is notified." }} />
         </>
       }
     >
