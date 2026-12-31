@@ -11,12 +11,14 @@ import { conflict, invalid, isDuplicateKey, notFound } from "../../lib/errors";
 import { idParam, optionalTrimmed, parseBody, parseQuery, trimmed } from "../../lib/validate";
 
 /**
- * Physical storage: Storage Area → Room → Cabinet → Shelf → Box → Folder, one
+ * Physical storage, usually Room → Shelf → Row (also Storage Area, Cabinet, Box, Folder), one
  * tree for the whole department. Which level may sit inside which comes from
  * location_type_rules, so the office can add levels without code changes.
  *
  * Read: location.view or location.manage. Write: location.manage.
- * Nothing is deleted: a location is archived once it is empty.
+ * A location that was never used (nothing inside, no binder ever kept there)
+ * can be deleted, e.g. one added by mistake. Anything with history is archived
+ * instead, so binder histories always point at a real place.
  */
 export const locationRoutes = new Hono<AppEnv>();
 
@@ -231,6 +233,29 @@ locationRoutes.post("/:id/archive", canWrite, async (c) => {
     await tx.update(storageLocations).set({ archivedAt: new Date() }).where(eq(storageLocations.id, id));
     await writeAudit(actor, { action: "LOCATION_ARCHIVED", entityType: "location", entityId: id, before: { path: loc.path, name: loc.name }, remarks }, tx);
   });
+  return c.json({ ok: true });
+});
+
+/** MySQL refuses the delete when any record (binder, history, loan, transfer) still points here. */
+const isReferenced = (err: unknown) => (err as { code?: string; cause?: { code?: string } })?.code === "ER_ROW_IS_REFERENCED_2" || (err as { cause?: { code?: string } })?.cause?.code === "ER_ROW_IS_REFERENCED_2";
+
+locationRoutes.delete("/:id", canWrite, async (c) => {
+  const id = idParam(c);
+  const actor = actorOf(c.get("principal"), c.get("meta"));
+  await db
+    .transaction(async (tx) => {
+      const loc = await loadLocation(tx, id);
+      const [child] = await tx.select({ id: storageLocations.id }).from(storageLocations).where(eq(storageLocations.parentId, id)).limit(1);
+      if (child) throw invalid("Delete the locations inside it first.");
+      const here = (await filesAt(tx, [id])).get(id) ?? 0;
+      if (here > 0) throw invalid(`${here} binder${here === 1 ? " is" : "s are"} kept here, so it cannot be deleted.`);
+      await tx.delete(storageLocations).where(eq(storageLocations.id, id));
+      await writeAudit(actor, { action: "LOCATION_DELETED", entityType: "location", entityId: id, before: { path: loc.path, name: loc.name, typeId: loc.typeId } }, tx);
+    })
+    .catch((err) => {
+      if (isReferenced(err)) throw conflict("Binders were kept here before, so their history points to this location. Archive it instead of deleting it.");
+      throw err;
+    });
   return c.json({ ok: true });
 });
 
