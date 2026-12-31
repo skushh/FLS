@@ -85,12 +85,14 @@ function ReviewDialog({ request, onClose }: { request: AccountRequest; onClose: 
         ) : mode === "reject" ? (
           <>
             <Button label="Back" variant="secondary" onPress={() => setMode("review")} />
-            <Button label="Reject request" variant="danger" onPress={() => reject.mutate()} loading={reject.isPending} />
+            <Button label="Reject request" variant="danger" onPress={() => reject.mutate()} loading={reject.isPending}
+              confirm={{ title: "Reject this request?", message: `${request.fullName} will get an email with your reason. This cannot be undone.`, danger: true }} />
           </>
         ) : (
           <>
             <Button label="Reject…" variant="danger" onPress={() => setMode("reject")} />
-            <Button label="Approve and create account" onPress={() => approve.mutate()} loading={approve.isPending} disabled={!canApprove} />
+            <Button label="Approve and create account" onPress={() => approve.mutate()} loading={approve.isPending} disabled={!canApprove}
+              confirm={{ title: "Approve and create the account?", message: `${request.fullName} can sign in right away with the role you chose, and gets an email.`, confirmLabel: "Approve" }} />
           </>
         )
       }
