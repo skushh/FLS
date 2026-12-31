@@ -54,7 +54,10 @@ export function EmployeeFormDialog({ visible, onClose, employee }: Props) {
       footer={
         <>
           <Button label="Cancel" variant="secondary" onPress={onClose} />
-          <Button label={editing ? "Save changes" : "Add employee"} onPress={() => save.mutate()} loading={save.isPending} />
+          <Button label={editing ? "Save changes" : "Add employee"} onPress={() => save.mutate()} loading={save.isPending}
+            confirm={editing
+              ? { title: "Save changes to this employee?", message: "The change is recorded in the audit log." }
+              : { title: "Add this employee?", message: "They can then borrow binders and be given a system account." }} />
         </>
       }
     >
