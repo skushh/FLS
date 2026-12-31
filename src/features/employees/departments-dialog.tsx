@@ -43,7 +43,12 @@ export function DepartmentsDialog({ visible, onClose }: { visible: boolean; onCl
               <Text style={styles.code}>{d.code}</Text>
             </View>
             {!d.isActive && <Badge label="Inactive" />}
-            <Button size="sm" variant="ghost" label={d.isActive ? "Deactivate" : "Activate"} onPress={() => toggle.mutate(d)} disabled={toggle.isPending} />
+            <Button size="sm" variant="ghost" label={d.isActive ? "Deactivate" : "Activate"} onPress={() => toggle.mutate(d)} disabled={toggle.isPending}
+              confirm={{
+                title: `${d.isActive ? "Deactivate" : "Activate"} ${d.name}?`,
+                message: d.isActive ? "It can no longer be chosen for employees. Employees already in it are not changed." : "It can be chosen for employees again.",
+                danger: d.isActive,
+              }} />
           </View>
         ))}
       </View>
@@ -51,7 +56,8 @@ export function DepartmentsDialog({ visible, onClose }: { visible: boolean; onCl
       {errs && <Banner message={errs.message} />}
       <TextField label="Code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="e.g. TSD" error={errs?.fields.code} />
       <TextField label="Name" value={name} onChangeText={setName} placeholder="e.g. Technical Services Department" error={errs?.fields.name} />
-      <Button label="Add department" icon="plus" variant="secondary" onPress={() => add.mutate()} loading={add.isPending} />
+      <Button label="Add department" icon="plus" variant="secondary" onPress={() => add.mutate()} loading={add.isPending}
+        confirm={{ title: "Add this department?", message: `"${name.trim() || "New department"}" will be added to the list.` }} />
     </Dialog>
   );
 }
