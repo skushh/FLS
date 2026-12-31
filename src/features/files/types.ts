@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { Tone } from "@/components/ui/feedback";
+import type { Loan } from "@/features/loans/types";
 import { api, type Page } from "@/lib/api";
 import type { CategoryFieldType, FileStatus, MovementType, PeriodGranularity } from "@shared/domain";
 
@@ -27,6 +28,9 @@ export type FileSummary = {
   locationId: number | null;
   locationName: string | null;
   locationPath: string | null;
+  /** When the binder is out: its due date (YYYY-MM-DD) and whether that has passed. */
+  dueDate: string | null;
+  overdue: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -74,6 +78,10 @@ export type FileDetail = FileSummary & {
   fields: FileField[];
   /** Only for roles with movement.view. */
   movements?: Movement[];
+  /** The open loan (null when on the shelf). Only for roles with loan.view. */
+  loan?: Loan | null;
+  /** Past loans, only for roles that may see borrowers. */
+  loanHistory?: Loan[];
 };
 
 export type DivisionScope = "ALL" | number[];
