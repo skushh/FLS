@@ -6,7 +6,8 @@ import { colors } from "@/theme/tokens";
 export type IconName =
   | "dashboard" | "users" | "user" | "idCard" | "shield" | "list" | "bell" | "logout" | "menu"
   | "close" | "search" | "plus" | "chevronLeft" | "chevronRight" | "chevronDown" | "check"
-  | "lock" | "eye" | "eyeOff" | "key" | "alert" | "building" | "edit" | "unlock";
+  | "lock" | "eye" | "eyeOff" | "key" | "alert" | "building" | "edit" | "unlock"
+  | "folder" | "archive" | "restore" | "mapPin" | "binder" | "qr" | "printer" | "history";
 
 export function Icon({ name, size = 20, color = colors.muted }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 1.8, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -85,6 +86,14 @@ export function Icon({ name, size = 20, color = colors.muted }: { name: IconName
       {name === "alert" && <Path d="M12 4l9.5 16h-19L12 4zM12 10v4.5M12 17.5h.01" {...p} />}
       {name === "building" && <Path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3" {...p} />}
       {name === "edit" && <Path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" {...p} />}
+      {name === "folder" && <Path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" {...p} />}
+      {name === "archive" && <Path d="M3 5h18v4H3zM5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" {...p} />}
+      {name === "mapPin" && <Path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12.2a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z" {...p} />}
+      {name === "restore" && <Path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2" {...p} />}
+      {name === "binder" && <Path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M4 8h2M4 12h2M4 16h2M11 8h4" {...p} />}
+      {name === "qr" && <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2M17 17h.01" {...p} />}
+      {name === "printer" && <Path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z" {...p} />}
+      {name === "history" && <Path d="M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4" {...p} />}
     </Svg>
   );
 }
