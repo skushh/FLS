@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Banner, LoadingView } from "@/components/ui/feedback";
 import { Text } from "@/components/ui/text";
-import { prettyPath } from "@/features/locations/types";
+import { usePlaceNames } from "@/features/locations/types";
 import { api } from "@/lib/api";
 import { colors, font, radius, spacing } from "@/theme/tokens";
 import { filesKey, periodText, type FileSummary } from "./types";
@@ -16,14 +16,14 @@ type Label = FileSummary & { qrUrl: string; qrSvg: string };
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** A print-ready page with the label at its real size (about 9 × 5 cm). */
-function printLabel(l: Label) {
+function printLabel(l: Label, placeName: string) {
   const w = window.open("", "_blank", "width=520,height=420");
   if (!w) return false;
   const rows = [
     ["Category", l.categoryLabel],
     ["Period", periodText(l)],
     l.subOfficeName ? ["Sub-office", l.subOfficeName] : null,
-    ["Location", l.locationPath ? prettyPath(l.locationPath) : "—"],
+    ["Location", placeName],
   ].filter(Boolean) as [string, string][];
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(l.fileCode)}</title>
 <style>
@@ -60,6 +60,8 @@ export function LabelDialog({ fileId, onClose }: { fileId: number; onClose: () =
   const label = useQuery({ queryKey: [...filesKey, "label", fileId], queryFn: () => api.get<Label>(`/files/${fileId}/label`) });
   const l = label.data;
   const web = Platform.OS === "web";
+  const place = usePlaceNames();
+  const placeName = place.full(l?.locationPath);
 
   return (
     <Dialog
@@ -71,7 +73,7 @@ export function LabelDialog({ fileId, onClose }: { fileId: number; onClose: () =
       footer={
         <>
           <Button label="Close" variant="secondary" onPress={onClose} />
-          {web && <Button label="Print label" icon="printer" onPress={() => l && printLabel(l)} disabled={!l} />}
+          {web && <Button label="Print label" icon="printer" onPress={() => l && printLabel(l, placeName)} disabled={!l} />}
         </>
       }
     >
@@ -90,7 +92,7 @@ export function LabelDialog({ fileId, onClose }: { fileId: number; onClose: () =
               <Text style={styles.title} numberOfLines={3}>{l.title}</Text>
               <Text style={styles.meta}>{l.categoryLabel}</Text>
               <Text style={styles.meta}>{periodText(l)}{l.subOfficeCode ? ` · ${l.subOfficeCode}` : ""}</Text>
-              {l.locationPath && <Text style={styles.meta}>{prettyPath(l.locationPath)}</Text>}
+              {l.locationPath && <Text style={styles.meta}>{placeName}</Text>}
             </View>
           </View>
           {!web && <Banner tone="info" icon="printer" message="Print labels from the web version of the File Library on an office computer." />}
