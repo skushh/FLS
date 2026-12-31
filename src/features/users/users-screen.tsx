@@ -16,6 +16,7 @@ import { colors, font, spacing } from "@/theme/tokens";
 import { AccountRequestsPanel } from "./account-requests-panel";
 import { CreateUserDialog } from "./create-user-dialog";
 import { useRoles } from "./queries";
+import { usePendingRequestCount } from "./use-pending-requests";
 import { isLocked, type UserRow } from "./types";
 
 export function UserStatusBadge({ user }: { user: UserRow }) {
@@ -53,12 +54,7 @@ function UsersList() {
     placeholderData: keepPreviousData,
     enabled: tab === "accounts",
   });
-  const pending = useQuery({
-    queryKey: ["account-requests", "pending-count"],
-    queryFn: () => api.get<{ count: number }>("/account-requests/pending-count"),
-    refetchInterval: 60_000,
-  });
-  const pendingCount = pending.data?.count ?? 0;
+  const pendingCount = usePendingRequestCount();
 
   return (
     <View>
@@ -151,8 +147,8 @@ const styles = StyleSheet.create({
   tabActive: { borderBottomColor: colors.primary },
   tabText: { fontSize: font.size.md, fontWeight: "500", color: colors.muted },
   tabTextActive: { color: colors.ink, fontWeight: "600" },
-  tabCount: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: colors.warningSoft, alignItems: "center", justifyContent: "center" },
-  tabCountText: { fontSize: 11, fontWeight: "700", color: colors.warning },
+  tabCount: { minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" },
+  tabCountText: { fontSize: 9.5, fontWeight: "700", color: colors.onPrimary },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, padding: spacing.lg },
   search: { flexGrow: 2, flexBasis: 260 },
   filter: { flexGrow: 1, flexBasis: 180 },
