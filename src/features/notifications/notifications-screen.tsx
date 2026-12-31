@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
@@ -42,7 +43,8 @@ export default function NotificationsScreen() {
         actions={
           <>
             <Button label={unreadOnly ? "Show all" : "Unread only"} variant="secondary" onPress={() => { setUnreadOnly((u) => !u); setPage(1); }} />
-            <Button label="Mark all as read" variant="secondary" icon="check" onPress={() => markAll.mutate()} loading={markAll.isPending} disabled={!list.data?.unreadCount} />
+            <Button label="Mark all as read" variant="secondary" icon="check" onPress={() => markAll.mutate()} loading={markAll.isPending} disabled={!list.data?.unreadCount}
+              confirm={{ title: "Mark all as read?", message: "Every notification you have will be marked as read." }} />
           </>
         }
       />
@@ -58,7 +60,10 @@ export default function NotificationsScreen() {
             {list.data.items.map((n) => (
               <Pressable
                 key={n.id}
-                onPress={() => !n.readAt && markRead.mutate(n.id)}
+                onPress={() => {
+                  if (!n.readAt) markRead.mutate(n.id);
+                  if (n.entityType === "file" && n.entityId) router.push(`/files/${n.entityId}` as Href);
+                }}
                 style={({ pressed }) => [styles.item, !n.readAt && styles.unread, pressed && styles.pressed]}
                 accessibilityRole="button"
                 accessibilityLabel={`${n.title}${n.readAt ? "" : ", unread"}`}
