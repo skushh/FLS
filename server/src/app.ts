@@ -16,6 +16,7 @@ import { auditRoutes } from "./modules/audit/routes";
 import { categoryRoutes } from "./modules/categories/routes";
 import { employeeRoutes } from "./modules/employees/routes";
 import { fileRoutes } from "./modules/files/routes";
+import { loanRoutes } from "./modules/loans/routes";
 import { locationRoutes } from "./modules/locations/routes";
 import { notificationRoutes } from "./modules/notifications/routes";
 import { orgRoutes } from "./modules/org/routes";
@@ -62,6 +63,7 @@ export function createApp() {
     ["/categories", categoryRoutes],
     ["/locations", locationRoutes],
     ["/files", fileRoutes],
+    ["/loans", loanRoutes],
     ["/users", userRoutes],
     ["/account-requests", accountRequestRoutes],
     ["/roles", roleRoutes],
