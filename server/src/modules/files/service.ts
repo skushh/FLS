@@ -8,11 +8,13 @@ import {
   categories,
   categoryFields,
   employeeAssignments,
+  employees,
   fileMovements,
   files,
   locationTypes,
   sequences,
   storageLocations,
+  users,
 } from "../../db/schema";
 import { forbidden, invalid, notFound } from "../../lib/errors";
 
@@ -264,6 +266,18 @@ async function actorSubOffice(tx: Tx, employeeId: number) {
     .from(employeeAssignments)
     .where(and(eq(employeeAssignments.employeeId, employeeId), isNull(employeeAssignments.effectiveTo)));
   return row?.id ?? null;
+}
+
+/** Full names for user ids (two aliases of one table in a join confuse drizzle's row types). */
+export async function namesOf(ids: (number | null)[]) {
+  const wanted = [...new Set(ids.filter((v): v is number => v != null))];
+  if (!wanted.length) return new Map<number, string>();
+  const rows = await db
+    .select({ id: users.id, name: employees.fullName })
+    .from(users)
+    .innerJoin(employees, eq(employees.id, users.employeeId))
+    .where(inArray(users.id, wanted));
+  return new Map(rows.map((r) => [r.id, r.name]));
 }
 
 export async function recordMovement(
