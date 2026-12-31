@@ -102,8 +102,10 @@ function RoleEditor({ role, permissions, editable, isTopRole }: { role: Role; pe
         <View style={styles.saveBar}>
           <Text style={styles.muted}>Unsaved changes. Users with this role get the new permissions on their next request.</Text>
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            <Button label="Discard" variant="secondary" onPress={() => setSelected(new Set(role.permissions))} />
-            <Button label="Save permissions" onPress={() => save.mutate()} loading={save.isPending} />
+            <Button label="Discard" variant="secondary" onPress={() => setSelected(new Set(role.permissions))}
+              confirm={{ title: "Discard your changes?", message: "The permission changes you made are not saved.", danger: true }} />
+            <Button label="Save permissions" onPress={() => save.mutate()} loading={save.isPending}
+              confirm={{ title: `Save permissions for ${role.name}?`, message: "Everyone with this role gets the new permissions right away. The change is recorded in the audit log." }} />
           </View>
         </View>
       )}
