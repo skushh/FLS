@@ -36,7 +36,8 @@ const schema = z.object({
     .transform((v) => v === "true"),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
-  SMTP_FROM: z.string().default("FRSD File Library <no-reply@localhost>"),
+  /** Sender shown to recipients. Empty: "FRSD File Library <SMTP_USER>" (Gmail requires its own address). */
+  SMTP_FROM: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);
