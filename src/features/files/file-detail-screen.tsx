@@ -5,13 +5,13 @@ import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Banner, Card, CardHeader, ErrorView, Field, LoadingView, PageHeader } from "@/components/ui/feedback";
+import { Badge, Banner, Card, CardHeader, ErrorView, Field, LoadingView, PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { useAuth } from "@/features/auth/auth-context";
 import { RequirePermission } from "@/features/auth/require-permission";
-import { prettyPath, useLocations } from "@/features/locations/types";
+import { useLocations, usePlaceNames } from "@/features/locations/types";
 import { useSubOffices } from "@/features/org/queries";
 import { api } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -19,9 +19,12 @@ import { colors, font, radius, spacing } from "@/theme/tokens";
 import { FileStatusBadge } from "./files-screen";
 import { FileFormDialog } from "./file-form";
 import { LabelDialog } from "./label-dialog";
+import { LendDialog } from "@/features/loans/lend-dialog";
+import { ReturnDialog } from "@/features/loans/return-dialog";
+import { CONDITION_LABELS, dayText, dueText, officeToday, type Loan } from "@/features/loans/types";
 import { FIELD_NAMES, filesKey, MONTHS, MOVEMENT_LABELS, periodText, STATUS_LABELS, useFile, type FileDetail, type FileField, type Movement } from "./types";
 
-type Pending = "archive" | "restore" | "missing" | "found" | "label" | "edit" | null;
+type Pending = "archive" | "restore" | "missing" | "found" | "label" | "edit" | "lend" | "receive" | null;
 
 function fieldValue(f: FileField, v: unknown) {
   if (v === undefined || v === null || v === "") return "—";
@@ -34,14 +37,18 @@ function fieldValue(f: FileField, v: unknown) {
 /** Picks where a binder goes back to; empty keeps its last place. */
 function PlacePicker({ value, onChange, current }: { value: number | null; onChange: (v: number | null) => void; current: string | null }) {
   const { data = [] } = useLocations(false);
-  const options = data.filter((l) => l.canHoldFiles && !l.archivedAt).map((l) => ({ value: l.id, label: l.name, hint: prettyPath(l.path) }));
+  const place = usePlaceNames();
+  const options = data
+    .filter((l) => l.canHoldFiles && !l.archivedAt)
+    .map((l) => ({ value: l.id, label: place.full(l.path) }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   return (
     <Select
       label="Put it back at"
       value={value}
       options={options}
       clearable
-      placeholder={current ? `Its last place: ${prettyPath(current)}` : "Choose a location"}
+      placeholder={current ? `Its last place: ${place.full(current)}` : "Choose a location"}
       onChange={onChange}
     />
   );
@@ -49,6 +56,7 @@ function PlacePicker({ value, onChange, current }: { value: number | null; onCha
 
 /** One line of the history: what happened, who, where. */
 function HistoryItem({ m, last, subOffices }: { m: Movement; last: boolean; subOffices: Map<number, string> }) {
+  const names = usePlaceNames();
   const changes =
     m.movementType === "DETAILS_UPDATED" && m.afterData
       ? Object.keys(m.afterData).map((k) => {
@@ -57,8 +65,8 @@ function HistoryItem({ m, last, subOffices }: { m: Movement; last: boolean; subO
           return `${FIELD_NAMES[k] ?? k}: ${show(m.beforeData?.[k])} → ${show(m.afterData?.[k])}`;
         })
       : [];
-  const place = m.fromPath && m.toPath && m.fromPath !== m.toPath ? `${prettyPath(m.fromPath)} → ${prettyPath(m.toPath)}` : m.toPath ? prettyPath(m.toPath) : null;
-  const tone = m.movementType === "MARKED_MISSING" ? colors.danger : m.movementType === "ARCHIVED" ? colors.muted : m.movementType === "REGISTERED" ? colors.accent : colors.primary;
+  const place = m.fromPath && m.toPath && m.fromPath !== m.toPath ? `${names.full(m.fromPath)} → ${names.full(m.toPath)}` : m.toPath ? names.full(m.toPath) : null;
+  const tone = m.movementType === "MARKED_MISSING" ? colors.danger : m.movementType === "BORROWED" ? colors.accent : m.movementType === "ARCHIVED" ? colors.muted : m.movementType === "REGISTERED" ? colors.accent : colors.primary;
   return (
     <View style={styles.event}>
       <View style={styles.rail}>
@@ -79,9 +87,40 @@ function HistoryItem({ m, last, subOffices }: { m: Movement; last: boolean; subO
         {changes.map((c) => (
           <Text key={c} style={styles.eventChange}>{c}</Text>
         ))}
+        {!!m.reason && <Text style={styles.eventChange}>{/^Due d{4}-d{2}-d{2}$/.test(m.reason) ? `Due back ${dayText(m.reason.slice(4))}` : m.reason}</Text>}
         {!!m.remarks && <Text style={styles.eventRemarks}>“{m.remarks}”</Text>}
       </View>
     </View>
+  );
+}
+
+/** The open loan: when it is due and, for those allowed, who has it. */
+function LoanCard({ loan }: { loan: Loan }) {
+  return (
+    <Card>
+      <CardHeader title="On loan" />
+      <View style={styles.facts}>
+        <Field label="Due back" value={<Badge label={dueText(loan, officeToday())} tone={loan.overdue ? "danger" : "info"} />} />
+        <Field label="Borrowed" value={formatDate(loan.borrowedAt)} />
+        {loan.borrower && <Field label="Borrower" value={`${loan.borrower.fullName} · ${loan.borrower.employeeNo}`} />}
+        {loan.borrower && <Field label="Department" value={loan.borrower.departmentName} />}
+        {loan.releasedByName && <Field label="Released by" value={loan.releasedByName} />}
+        <Field label="Loan no." value={loan.loanNo} />
+      </View>
+      {!!loan.purpose && (
+        <View style={styles.block}>
+          <Text style={styles.blockLabel}>Purpose</Text>
+          <Text style={styles.blockText}>{loan.purpose}</Text>
+        </View>
+      )}
+      {!!loan.remarks && (
+        <View style={styles.block}>
+          <Text style={styles.blockLabel}>Note</Text>
+          <Text style={styles.blockText}>{loan.remarks}</Text>
+        </View>
+      )}
+      {!loan.borrower && <Text style={styles.whereNote}>Only the Administrator and the FRSD Head can see who has it.</Text>}
+    </Card>
   );
 }
 
@@ -90,6 +129,8 @@ function Actions({ file, onPick }: { file: FileDetail; onPick: (p: Pending) => v
   const s = file.status;
   return (
     <View style={styles.actions}>
+      {can("loan.release") && s === "AVAILABLE" && <Button label="Lend" icon="lend" onPress={() => onPick("lend")} />}
+      {can("loan.receive") && s === "BORROWED" && file.loan && <Button label="Receive return" icon="receive" onPress={() => onPick("receive")} />}
       {can("file.print_label") && <Button label="Label" icon="qr" variant="secondary" onPress={() => onPick("label")} />}
       {can("file.mark_missing") && s === "AVAILABLE" && <Button label="Mark missing…" icon="alert" variant="secondary" onPress={() => onPick("missing")} />}
       {can("file.mark_missing") && s === "MISSING" && <Button label="Found it…" icon="check" variant="secondary" onPress={() => onPick("found")} />}
@@ -103,6 +144,7 @@ function Actions({ file, onPick }: { file: FileDetail; onPick: (p: Pending) => v
 function FileDetailView({ id }: { id: number }) {
   const queryClient = useQueryClient();
   const file = useFile(id);
+  const names = usePlaceNames();
   const { data: subOfficeList = [] } = useSubOffices();
   const [pending, setPending] = useState<Pending>(null);
   const [place, setPlace] = useState<number | null>(null);
@@ -125,6 +167,7 @@ function FileDetailView({ id }: { id: number }) {
       </View>
       <PageHeader eyebrow={f.fileCode} title={f.title} subtitle={`${f.categoryLabel} · ${f.divisionName}`} actions={<Actions file={f} onPick={pick} />} />
 
+      {f.loan?.overdue && <Banner tone="warning" icon="clock" message={`This binder is overdue: it was due back on ${dayText(f.loan.dueDate)}.`} />}
       {f.status === "MISSING" && <Banner message="This binder was marked missing. Use “Found it” once it turns up." />}
       {f.status === "ARCHIVED" && <Banner tone="warning" icon="archive" message={`Archived ${formatDate(f.archivedAt)}. It is hidden from the normal list and cannot be edited until restored.`} />}
 
@@ -168,6 +211,25 @@ function FileDetailView({ id }: { id: number }) {
             </Card>
           )}
 
+          {f.loanHistory && f.loanHistory.length > 0 && (
+            <Card>
+              <CardHeader title="Past loans" subtitle="Visible only to the Administrator and the FRSD Head." />
+              {f.loanHistory.map((l) => (
+                <View key={l.id} style={styles.loanRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.loanWho}>{l.borrower ? `${l.borrower.fullName} · ${l.borrower.employeeNo}` : l.loanNo}</Text>
+                    <Text style={styles.eventMeta}>
+                      {formatDate(l.borrowedAt)} – {formatDate(l.returnedAt)}
+                      {l.borrower ? ` · ${l.borrower.departmentName}` : ""}
+                      {l.purpose ? ` · ${l.purpose}` : ""}
+                    </Text>
+                  </View>
+                  {l.condition && l.condition !== "GOOD" && <Badge label={CONDITION_LABELS[l.condition]} tone="warning" />}
+                </View>
+              ))}
+            </Card>
+          )}
+
           {f.movements && (
             <Card>
               <CardHeader title="History" subtitle="Every registration, edit and move. Entries can never be changed." />
@@ -181,6 +243,7 @@ function FileDetailView({ id }: { id: number }) {
         </View>
 
         <View style={styles.side}>
+          {f.loan && <LoanCard loan={f.loan} />}
           <Card>
             <CardHeader title="Where it is" />
             {f.locationPath ? (
@@ -189,8 +252,8 @@ function FileDetailView({ id }: { id: number }) {
                   <Icon name="mapPin" size={20} color={colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.whereName}>{f.locationName}</Text>
-                  {!!f.locationTypeName && <Text style={styles.whereType}>{f.locationTypeName}</Text>}
+                  <Text style={styles.whereName}>{names.inside(f.locationPath)}</Text>
+                  {f.locationPath.includes("/") && <Text style={styles.whereType}>{names.top(f.locationPath)}</Text>}
                 </View>
               </View>
             ) : (
@@ -198,7 +261,7 @@ function FileDetailView({ id }: { id: number }) {
             )}
             {f.locationPath && (
               <View style={styles.crumbs}>
-                {f.locationPath.split("/").map((part, i, all) => (
+                {names.parts(f.locationPath).map((part, i, all) => (
                   <View key={`${part}-${i}`} style={styles.crumbRow}>
                     <Text style={[styles.crumb, i === all.length - 1 && styles.crumbLast]}>{part}</Text>
                     {i < all.length - 1 && <Icon name="chevronRight" size={12} color={colors.subtle} />}
@@ -213,6 +276,8 @@ function FileDetailView({ id }: { id: number }) {
         </View>
       </View>
 
+      {pending === "lend" && f.status === "AVAILABLE" && <LendDialog file={f} onClose={() => setPending(null)} />}
+      {pending === "receive" && f.loan && <ReturnDialog loan={f.loan} fileCode={f.fileCode} fileTitle={f.title} homePath={f.locationPath} onClose={() => setPending(null)} />}
       {pending === "label" && <LabelDialog fileId={id} onClose={() => setPending(null)} />}
       {/* Keyed by version so a reload after someone else's save starts from their copy. */}
       {pending === "edit" && f.status !== "ARCHIVED" && <FileFormDialog key={f.version} mode="edit" file={f} onClose={() => setPending(null)} />}
@@ -286,6 +351,8 @@ const styles = StyleSheet.create({
   crumb: { fontSize: font.size.sm, color: colors.muted, fontWeight: "600" },
   crumbLast: { color: colors.primary },
   whereNote: { marginTop: spacing.sm, fontSize: font.size.xs, color: colors.muted },
+  loanRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.divider },
+  loanWho: { fontSize: font.size.md, fontWeight: "600", color: colors.ink },
   event: { flexDirection: "row", gap: spacing.md },
   rail: { width: 12, alignItems: "center" },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
